@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chimenea</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0705; color: #f3dcc0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+    .hogar {
+      position: fixed; inset: 0; cursor: pointer;
+      /* Respaldo cálido si el video no puede reproducirse */
+      background:
+        radial-gradient(ellipse 45% 35% at 50% 72%, rgba(255, 128, 40, 0.55), rgba(120, 36, 8, 0.25) 55%, transparent 80%),
+        #0b0705;
+    }
+    .hogar video {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; display: block;
+      filter: brightness(0.96) saturate(1.02);
+      transition: filter 1.8s ease-out;
+    }
+    .hogar.sin-video video { display: none; }
+
+    /* Viñeta: la habitación en penumbra alrededor del hogar */
+    .hogar::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 80% 75% at 50% 60%, transparent 45%, rgba(6, 3, 2, 0.55) 80%, rgba(6, 3, 2, 0.85) 100%);
+    }
+    /* Resplandor que respira al avivar el fuego */
+    .resplandor {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(ellipse 55% 45% at 50% 70%, rgba(255, 150, 60, 0.28), transparent 70%);
+      mix-blend-mode: screen; transition: opacity 1.8s ease-out;
+    }
+    .hogar.avivado video { filter: brightness(1.14) saturate(1.12); transition-duration: 0.25s; }
+    .hogar.avivado .resplandor { opacity: 1; transition-duration: 0.25s; }
+
+    .control {
+      position: fixed; right: 16px; bottom: 16px; z-index: 2;
+      min-width: 44px; min-height: 44px; padding: 0 14px;
+      border: 1px solid rgba(243, 220, 192, 0.25); border-radius: 22px;
+      background: rgba(12, 7, 5, 0.55); color: inherit; font: inherit; font-size: 0.85rem;
+      cursor: pointer; backdrop-filter: blur(4px);
+    }
+    .control:hover { background: rgba(40, 20, 10, 0.7); }
+    .control:focus-visible { outline: 2px solid #ffb070; outline-offset: 3px; }
+    .control[hidden] { display: none; }
+
+    #pantalla {
+      top: max(12px, env(safe-area-inset-top)); bottom: auto;
+      right: max(12px, env(safe-area-inset-right));
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    #pantalla svg { width: 18px; height: 18px; }
+    #pantalla .contraer, #pantalla[data-activa] .ampliar { display: none; }
+    #pantalla[data-activa] .contraer { display: inline; }
+    #aviso-pantalla:not(:empty) {
+      position: fixed; z-index: 2; top: calc(max(12px, env(safe-area-inset-top)) + 50px); right: 12px;
+      max-width: min(30ch, calc(100vw - 24px)); padding: 8px 12px;
+      border-radius: 8px; background: #241911; font-size: 0.85rem;
+    }
+
+    .credito {
+      position: fixed; left: 16px; bottom: 16px; z-index: 2; max-width: calc(100% - 150px);
+      font-size: 0.72rem; line-height: 1.4; color: rgba(243, 220, 192, 0.7);
+      text-shadow: 0 1px 3px #000;
+    }
+    .credito a { color: inherit; text-underline-offset: 2px; }
+    .credito a:focus-visible { outline: 2px solid #ffb070; outline-offset: 2px; }
+
+    /* El Grinch cruza delante del fuego.
+       Capa decorativa: sobre el video, debajo de los controles, sin captar clics. */
+    .duende {
+      position: fixed; left: 0; bottom: 1.5vh; z-index: 1; pointer-events: none;
+      height: min(40vh, 62vw); aspect-ratio: 2 / 3;
+      visibility: hidden; will-change: transform;
+    }
+    .duende.visible { visibility: visible; }
+    .duende svg {
+      width: 100%; height: 100%; display: block; overflow: visible;
+      filter: drop-shadow(-1.5px -1px 2px rgba(255, 168, 80, 0.55)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
+    }
+
+    @media (max-width: 480px) {
+      .credito { font-size: 0.66rem; left: 12px; bottom: 12px; }
+      .control { right: 12px; bottom: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hogar video, .resplandor { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hogar" id="hogar" aria-label="Una chimenea encendida. El Grinch pasa por delante y se detiene a mirarte.">
+    <video id="fuego" src="media/kaminfeuer.webm" muted loop playsinline preload="auto"
+           aria-label="Video: leños ardiendo dentro de una chimenea"></video>
+    <div class="resplandor" aria-hidden="true"></div>
+  </main>
+
+  <div class="duende" id="grinch" aria-hidden="true">
+    <svg viewBox="0 0 200 300" focusable="false">
+      <defs>
+        <radialGradient id="d-piel" cx="0.5" cy="0.5" r="0.6" fx="0.62" fy="0.36">
+          <stop offset="0" stop-color="#a8d04a"/><stop offset="0.55" stop-color="#5e8f22"/><stop offset="1" stop-color="#2b4510"/>
+        </radialGradient>
+        <linearGradient id="d-oreja" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#3a5c15"/><stop offset="1" stop-color="#7fb032"/>
+        </linearGradient>
+        <linearGradient id="d-sueter" x1="0.8" y1="0" x2="0.2" y2="1">
+          <stop offset="0" stop-color="#d8443a"/><stop offset="0.5" stop-color="#a3202a"/><stop offset="1" stop-color="#5a0f16"/>
+        </linearGradient>
+        <linearGradient id="d-gorro" x1="0.9" y1="0.2" x2="0" y2="0.8">
+          <stop offset="0" stop-color="#e34836"/><stop offset="0.5" stop-color="#b22022"/><stop offset="1" stop-color="#641423"/>
+        </linearGradient>
+        <linearGradient id="d-pierna" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#364312"/><stop offset="0.7" stop-color="#718327"/><stop offset="1" stop-color="#a3ae49"/>
+        </linearGradient>
+        <radialGradient id="d-iris" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#e5853b"/><stop offset="0.7" stop-color="#cc4d1e"/><stop offset="1" stop-color="#85311c"/>
+        </radialGradient>
+        <linearGradient id="marfil" x2="0.8" y2="1"><stop stop-color="#fff1cc"/><stop offset="0.65" stop-color="#e4d4aa"/><stop offset="1" stop-color="#ad9273"/></linearGradient>
+      </defs>
+
+      <ellipse cx="100" cy="294" rx="54" ry="6" fill="#000" opacity="0.45"/>
+
+      <!-- Piernas articuladas: cadera > rodilla > bota -->
+      <g id="d-pierna-atras" transform="translate(88 202)">
+        <path d="M-6 -4 H6 L5 40 H-5 Z" fill="url(#d-pierna)"/>
+        <g class="d-rodilla" transform="translate(0 40)">
+          <path d="M-5 0 H5 L4 38 H-4 Z" fill="url(#d-pierna)"/>
+          <path d="M-8 34 Q-9 47 -6 48 H16 Q24 47 21 40 Q16 35 6 34 Z" fill="#2a170c"/>
+          <path d="M-8 33 H8 V37 H-8 Z" fill="#d9ccb0"/>
+        </g>
+      </g>
+      <g id="d-brazo-atras" transform="translate(73 136)">
+        <path d="M-7 0 Q-10 26 -5 46 H6 Q9 24 7 0 Z" fill="#6e141b"/>
+        <circle cx="0" cy="52" r="7" fill="#3f6417"/>
+      </g>
+      <g id="d-pierna-frente" transform="translate(112 202)">
+        <path d="M-6 -4 H6 L5 40 H-5 Z" fill="url(#d-pierna)"/>
+        <g class="d-rodilla" transform="translate(0 40)">
+          <path d="M-5 0 H5 L4 38 H-4 Z" fill="url(#d-pierna)"/>
+          <path d="M-8 34 Q-9 47 -6 48 H16 Q24 47 21 40 Q16 35 6 34 Z" fill="#3a2212"/>
+          <path d="M6 36 Q14 36 19 40" stroke="#c98a4a" stroke-width="1.2" fill="none" opacity="0.7"/>
+          <path d="M-8 33 H8 V37 H-8 Z" fill="#efe2c8"/>
+        </g>
+      </g>
+
+      <g id="d-cuerpo">
+        <!-- Abrigo navideño: hombros estrechos, panza ancha y ribetes de pelo. -->
+        <path d="M79 123 Q68 126 68 144 C71 169 46 178 48 200 Q86 222 145 203 C154 179 132 162 131 146 Q132 128 119 124 Z" fill="url(#d-sueter)" stroke="#471a16" stroke-width="1.5"/>
+        <path d="M103 141 C101 165 120 186 114 207 M58 190 Q72 194 79 190" fill="none" stroke="#731d22" stroke-width="2"/>
+        <path d="M49 195 Q94 213 145 196 L149 203 144 202 145 207 135 206 132 210 128 207 Q102 217 78 210 L74 213 70 209 62 210 63 207 51 206 52 203 45 201Z" fill="url(#marfil)"/>
+        <path d="M74 122 Q93 133 127 120 L133 127 129 128 130 132 123 131 119 137 115 134 109 141 105 138 101 144 96 139 92 141 87 136 83 137 82 133 75 134 77 130 71 128Z" fill="url(#marfil)"/>
+
+        <!-- Cabeza -->
+        <g id="d-cabeza">
+          <!-- Frente angosta y mejillas de pelaje que se abren hacia los costados. -->
+          <path d="M70 59 Q92 47 125 54 Q132 59 134 77 Q135 88 150 82 L145 88 Q154 89 164 80 Q162 90 152 96 L159 94 Q151 106 134 111 Q119 114 109 125 L107 123 101 131 98 127 93 130 Q88 120 76 117 Q53 115 43 104 L48 105 Q36 97 34 89 Q43 94 51 94 Q39 87 38 79 Q49 89 62 85 Q66 82 65 75 Q63 66 70 59Z" fill="url(#d-piel)" stroke="#30430e" stroke-width="1.6"/>
+          <path d="M144 91 Q154 90 160 86 M129 109 Q143 106 148 101 M49 100 Q55 105 64 106" fill="none" stroke="#c1bb59" stroke-width="1.4" opacity=".75"/>
+          <path d="M118 52 Q140 62 143 90" stroke="#ffbb66" stroke-width="2.5" fill="none" opacity="0.6" stroke-linecap="round"/>
+
+          <g id="d-rostro">
+            <ellipse cx="74" cy="103" rx="8" ry="5" fill="#e0604a" opacity="0.35"/>
+            <ellipse cx="128" cy="103" rx="8" ry="5" fill="#e0604a" opacity="0.35"/>
+            <g id="d-ojos">
+              <path d="M70 78 Q81 74 97 85 Q94 97 81 93 Q71 90 70 78Z M105 85 Q120 73 132 76 Q130 89 120 93 Q109 96 105 85Z" fill="#f8ce5c" stroke="#435415" stroke-width="1.4"/>
+              <g id="d-pupilas">
+                <circle cx="84" cy="85" r="6.5" fill="url(#d-iris)"/>
+                <circle cx="118" cy="85" r="6.5" fill="url(#d-iris)"/>
+                <circle cx="84" cy="85" r="3.2" fill="#140a04"/>
+                <circle cx="118" cy="85" r="3.2" fill="#140a04"/>
+                <circle cx="86" cy="82.5" r="1.6" fill="#fff"/>
+                <circle cx="120" cy="82.5" r="1.6" fill="#fff"/>
+              </g>
+              <!-- Párpados entornados: mirada pícara -->
+              <path d="M72 82 Q84 68 96 82 Q84 76 72 82 Z" fill="#4a7419"/>
+              <path d="M106 82 Q118 68 130 82 Q118 76 106 82 Z" fill="#4a7419"/>
+            </g>
+            <path id="d-ceja-izq" d="M59 67 Q64 76 72 73 L68 69 Q80 71 88 77 Q95 82 99 81 Q98 90 90 85 Q82 78 71 78 Q62 77 59 67Z" fill="#24320e"/>
+            <path id="d-ceja-der" d="M103 81 Q110 81 119 72 Q127 65 133 65 L130 69 Q137 69 142 62 Q140 73 130 74 Q122 75 114 83 Q105 90 103 81Z" fill="#24320e"/>
+            <ellipse cx="101" cy="99" rx="6.5" ry="4.5" fill="#2c4a10"/>
+            <ellipse cx="103" cy="97.5" rx="2" ry="1.2" fill="#cfe89a" opacity="0.7"/>
+            <circle cx="76" cy="97" r="1" fill="#2c4a10"/><circle cx="80" cy="100" r="1" fill="#2c4a10"/>
+            <circle cx="124" cy="97" r="1" fill="#2c4a10"/><circle cx="120" cy="100" r="1" fill="#2c4a10"/>
+            <path d="M61 99 C64 94 69 95 72 98 M66 97 C75 113 96 119 113 111 Q127 105 134 93 M129 95 Q135 89 139 93" fill="none" stroke="#354714" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M75 105 Q106 128 132 97 Q107 131 75 105Z" fill="#374112"/>
+            <path d="M88 118 Q100 124 113 116" stroke="#c4cc59" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- Gorro de Papá Noel caído hacia un lado -->
+          <path d="M70 38 Q46 14 24 26 Q12 34 16 50 Q28 38 46 36 Q60 36 76 46 Z" fill="url(#d-gorro)" stroke="#0e2414" stroke-width="1.2"/>
+          <path d="M58 68 Q54 26 98 18 Q140 14 146 64 Z" fill="url(#d-gorro)" stroke="#0e2414" stroke-width="1.2"/>
+          <path d="M74 39 Q81 27 99 24 M119 25 Q132 35 137 51" stroke="#f28c55" stroke-width="2" fill="none" opacity="0.55"/>
+          <path d="M54 66 Q100 48 148 62 L146 76 Q100 62 56 80 Z" fill="#efe2c8" stroke="#8a7a5c" stroke-width="1"/>
+          <path d="M60 72 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3 l4 -3 l4 3" stroke="#bfae8a" stroke-width="1" fill="none"/>
+          <path d="M16 42 Q22 40 23 46 Q31 46 27 53 Q31 59 24 61 Q22 67 16 64 Q11 68 8 62 Q1 62 4 55 Q0 50 7 47 Q8 41 16 42Z" fill="url(#marfil)"/>
+        </g>
+      </g>
+
+      <g id="d-brazo-frente" transform="translate(127 136)">
+        <path d="M-7 0 Q-10 26 -5 46 H6 Q9 24 7 0 Z" fill="#b2262e" stroke="#3d0a0e" stroke-width="1.2"/>
+        <path d="M-6 40 H6 V47 H-6 Z" fill="#efe2c8"/>
+        <circle cx="0" cy="52" r="7" fill="#5e8f22" stroke="#1e3209" stroke-width="1"/>
+        <path d="M-5 56 l-2 5 M0 58 v5 M5 56 l2 5" stroke="#3f6417" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <button class="control" id="control" type="button" aria-pressed="false" hidden>Pausar</button>
+
+  <button class="control" id="pantalla" type="button" aria-label="Pantalla completa" title="Pantalla completa">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path class="ampliar" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+      <path class="contraer" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>
+    </svg>
+    <span>Pantalla completa</span>
+  </button>
+  <p id="aviso-pantalla" role="status"></p>
+
+  <p class="credito">
+    Video: <a href="https://commons.wikimedia.org/wiki/File:Kaminfeuer.webm" target="_blank" rel="noopener">Kaminfeuer</a>
+    · Larvis ·
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
+  </p>
+
+  <script>
+    const hogar = document.getElementById("hogar");
+    const video = document.getElementById("fuego");
+    const control = document.getElementById("control");
+    const reducir = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function actualizarControl() {
+      const pausado = video.paused;
+      control.textContent = pausado ? "Reproducir" : "Pausar";
+      control.setAttribute("aria-label", pausado ? "Reproducir el fuego" : "Pausar el fuego");
+      control.setAttribute("aria-pressed", String(pausado));
+    }
+
+    function reproducir() {
+      const p = video.play();
+      if (p && p.catch) p.catch(() => actualizarControl());
+    }
+
+    video.addEventListener("play", actualizarControl);
+    video.addEventListener("pause", actualizarControl);
+    video.addEventListener("loadeddata", () => { control.hidden = false; actualizarControl(); });
+    video.addEventListener("error", () => {
+      // Sin video: queda el resplandor cálido, sin controles rotos.
+      hogar.classList.add("sin-video");
+      control.hidden = true;
+    });
+
+    if (!reducir.matches) reproducir();
+
+    control.addEventListener("click", () => {
+      if (video.paused) reproducir(); else video.pause();
+    });
+
+    // Ampliar el documento conserva el video, el Grinch y los controles juntos.
+    const raiz = document.documentElement;
+    const pantalla = document.getElementById("pantalla");
+    const avisoPantalla = document.getElementById("aviso-pantalla");
+    const estaAmpliada = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+    function mostrarEstadoPantalla() {
+      const activa = estaAmpliada();
+      const texto = activa ? "Salir de pantalla completa" : "Pantalla completa";
+      pantalla.querySelector("span").textContent = texto;
+      pantalla.setAttribute("aria-label", texto);
+      pantalla.title = texto;
+      pantalla.toggleAttribute("data-activa", activa);
+      avisoPantalla.textContent = "";
+    }
+    document.addEventListener("fullscreenchange", mostrarEstadoPantalla);
+    document.addEventListener("webkitfullscreenchange", mostrarEstadoPantalla);
+    pantalla.addEventListener("click", async () => {
+      const salir = estaAmpliada();
+      const cambiar = salir ? (document.exitFullscreen || document.webkitExitFullscreen)
+                            : (raiz.requestFullscreen || raiz.webkitRequestFullscreen);
+      if (!cambiar) {
+        avisoPantalla.textContent = "Este navegador no admite pantalla completa para toda la escena.";
+        return;
+      }
+      try {
+        await cambiar.call(salir ? document : raiz);
+      } catch {
+        avisoPantalla.textContent = "El navegador no permitió el cambio. Probá abrir la página en una pestaña propia.";
+      }
+    });
+
+    // Hacé clic sobre el fuego para avivarlo un momento.
+    let temporizador;
+    hogar.addEventListener("click", () => {
+      hogar.classList.add("avivado");
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => hogar.classList.remove("avivado"), 900);
+    });
+
+    // ── Visitante: cruza, se detiene, gira y mira a cámara, y se va. ──
+    // Tiempos (segundos) de cada aparición; el reloj solo avanza mientras el fuego se reproduce.
+    const TIEMPOS = {
+      entrada: 9,     // camina desde el borde hasta su punto de descanso
+      giro: 0.8,      // gira la cabeza de perfil a frente
+      mirada: 2.2,    // contacto visual con quien mira
+      regreso: 0.6,   // vuelve a mirar de perfil
+      salida: 9,      // retoma la caminata y sale del cuadro
+      intervalo: 12,  // solo chimenea hasta la próxima aparición
+      demoraInicial: 4
+    };
+    const T_GIRO = TIEMPOS.entrada;
+    const T_MIRADA = T_GIRO + TIEMPOS.giro;
+    const T_REGRESO = T_MIRADA + TIEMPOS.mirada;
+    const T_SALIDA = T_REGRESO + TIEMPOS.regreso;
+    const T_FUERA = T_SALIDA + TIEMPOS.salida;
+    const CICLO = T_FUERA + TIEMPOS.intervalo;
+
+    const duende = document.getElementById("grinch");
+    const svgDuende = duende.querySelector("svg");
+    const parte = (id) => document.getElementById(id);
+    const piezas = {
+      cuerpo: parte("d-cuerpo"), cabeza: parte("d-cabeza"), rostro: parte("d-rostro"),
+      ojos: parte("d-ojos"), pupilas: parte("d-pupilas"), cejaDer: parte("d-ceja-der"),
+      piernaAtras: parte("d-pierna-atras"), piernaFrente: parte("d-pierna-frente"),
+      brazoAtras: parte("d-brazo-atras"), brazoFrente: parte("d-brazo-frente")
+    };
+    const rodillaAtras = piezas.piernaAtras.querySelector(".d-rodilla");
+    const rodillaFrente = piezas.piernaFrente.querySelector(".d-rodilla");
+
+    const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+    function pose({ paso, amplitud, frente, parpadeo, respiro }) {
+      const s = Math.sin(paso), c = Math.cos(paso);
+      const sB = Math.sin(paso + Math.PI), cB = Math.cos(paso + Math.PI);
+      const cadera = (sn) => -24 * sn * amplitud;
+      const rodilla = (cs) => (6 + 30 * Math.max(0, cs)) * amplitud;
+      piezas.piernaFrente.setAttribute("transform", `translate(112 202) rotate(${cadera(s)})`);
+      rodillaFrente.setAttribute("transform", `translate(0 40) rotate(${rodilla(c)})`);
+      piezas.piernaAtras.setAttribute("transform", `translate(88 202) rotate(${cadera(sB)})`);
+      rodillaAtras.setAttribute("transform", `translate(0 40) rotate(${rodilla(cB)})`);
+      piezas.brazoFrente.setAttribute("transform", `translate(127 136) rotate(${-18 * sB * amplitud})`);
+      piezas.brazoAtras.setAttribute("transform", `translate(73 136) rotate(${-18 * s * amplitud})`);
+      const rebote = -Math.abs(s) * 3.5 * amplitud + respiro;
+      piezas.cuerpo.setAttribute("transform", `translate(0 ${rebote.toFixed(2)})`);
+      // De perfil (frente=0) los rasgos y pupilas se corren hacia la marcha; de frente (1) quedan centrados.
+      const lado = 1 - frente;
+      piezas.cabeza.setAttribute("transform", `rotate(${(5 * lado - 2 * frente).toFixed(2)} 100 125)`);
+      piezas.rostro.setAttribute("transform", `translate(${(10 * lado).toFixed(2)} ${(1.5 * lado).toFixed(2)})`);
+      piezas.pupilas.setAttribute("transform", `translate(${(4 * lado).toFixed(2)} ${(0.6 * frente).toFixed(2)})`);
+      piezas.ojos.setAttribute("transform", `translate(0 84) scale(1 ${parpadeo.toFixed(3)}) translate(0 -84)`);
+      piezas.cejaDer.setAttribute("transform", `translate(0 ${(-3 * frente).toFixed(2)})`);
+    }
+
+    let reloj = CICLO - TIEMPOS.demoraInicial;
+    let anterior = null;
+    let cuadro = 0;
+
+    function activo() {
+      if (document.hidden) return false;
+      return hogar.classList.contains("sin-video") ? true : !video.paused;
+    }
+
+    function dibujar() {
+      const vuelta = Math.floor(reloj / CICLO);
+      const t = reloj - vuelta * CICLO;
+      if (t >= T_FUERA) { duende.classList.remove("visible"); return; }
+      duende.classList.add("visible");
+
+      const ancho = duende.offsetWidth || 200;
+      const vw = window.innerWidth;
+      const reposo = Math.max(8, Math.min(vw * 0.28 - ancho / 2, vw - ancho - 8));
+      const inicio = -ancho * 1.1, fin = vw + ancho * 0.1;
+
+      let x, frente = 0, amplitud = 1, respiro = 0;
+      if (t < T_GIRO) {
+        const p = t / TIEMPOS.entrada;
+        // Velocidad constante y frenado en el último tramo.
+        const e = p < 0.9 ? p / 0.95 : (0.9 / 0.95) + (1 - 0.9 / 0.95) * suave((p - 0.9) / 0.1);
+        x = inicio + (reposo - inicio) * e;
+        amplitud = 1 - suave((t - (T_GIRO - 0.7)) / 0.7);
+      } else if (t < T_SALIDA) {
+        x = reposo; amplitud = 0;
+        respiro = Math.sin((t - T_GIRO) * 2.4) * 1.2;
+        if (t < T_MIRADA) frente = suave((t - T_GIRO) / TIEMPOS.giro);
+        else if (t < T_REGRESO) frente = 1;
+        else frente = 1 - suave((t - T_REGRESO) / TIEMPOS.regreso);
+      } else {
+        const p = (t - T_SALIDA) / TIEMPOS.salida;
+        // Arranque gradual y luego paso constante hasta salir del cuadro.
+        const e = (p < 0.1 ? (p * p) / 0.2 : p - 0.05) / 0.95;
+        x = reposo + (fin - reposo) * Math.min(1, Math.max(0, e));
+        amplitud = suave((t - T_SALIDA) / 0.6);
+      }
+
+      // Pasos ligados a la distancia recorrida: las piernas no patinan.
+      const zancada = ancho * 0.42;
+      const paso = (Math.abs(x - inicio) / zancada) * Math.PI;
+      const fase = t - T_MIRADA;
+      const parpadeo = fase > 1.1 && fase < 1.3 ? 0.12 : 1;
+      pose({ paso, amplitud, frente, parpadeo, respiro });
+
+      // Alterna el sentido en cada aparición.
+      const izquierda = vuelta % 2 === 1;
+      const xFinal = izquierda ? vw - x - ancho : x;
+      duende.style.transform = `translate3d(${xFinal.toFixed(1)}px, 0, 0)`;
+      svgDuende.style.transform = izquierda ? "scaleX(-1)" : "";
+    }
+
+    function animar(ahora) {
+      if (anterior !== null && activo()) reloj += Math.min(0.1, (ahora - anterior) / 1000);
+      anterior = ahora;
+      dibujar();
+      cuadro = requestAnimationFrame(animar);
+    }
+
+    function quieto() {
+      // Movimiento reducido: queda de pie a un costado, de frente, sin caminar.
+      cancelAnimationFrame(cuadro);
+      anterior = null;
+      const ancho = duende.offsetWidth || 200;
+      const x = Math.max(8, Math.min(window.innerWidth * 0.28 - ancho / 2, window.innerWidth - ancho - 8));
+      pose({ paso: 0, amplitud: 0, frente: 1, parpadeo: 1, respiro: 0 });
+      duende.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      svgDuende.style.transform = "";
+      duende.classList.add("visible");
+    }
+
+    function iniciarDuende() {
+      if (reducir.matches) quieto();
+      else { cancelAnimationFrame(cuadro); anterior = null; cuadro = requestAnimationFrame(animar); }
+    }
+    reducir.addEventListener("change", iniciarDuende);
+    window.addEventListener("resize", () => { if (reducir.matches) quieto(); });
+    iniciarDuende();
+  </script>
+</body>
+</html>
