@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Prueba de la escena navideña</title>
+<style>iframe { width: min(92vw, 920px); height: 460px; border: 0; }</style>
+<iframe title="Chimenea de prueba" allow="autoplay"></iframe>
+<pre aria-live="polite"></pre>
+<script type="module">
+  // Abrir desde un servidor HTTP. Se controla el tiempo del navegador, no el de la aplicación.
+  const marco = document.querySelector('iframe');
+  const salida = document.querySelector('pre');
+  function probar(condicion, nombre) {
+    salida.textContent += `${condicion ? 'OK' : 'ERROR'}: ${nombre}\n`;
+    if (!condicion) throw new Error(nombre);
+  }
+  const pagina = await (await fetch('../index.html')).text();
+  const listo = new Promise(resolve => marco.onload = resolve);
+  marco.srcdoc = pagina.replace('<head>', `<head><base href="../"><script>
+    let ahora = 0, id = 0;
+    const pendientes = new Map();
+    window.requestAnimationFrame = fn => { pendientes.set(++id, fn); return id; };
+    window.cancelAnimationFrame = n => pendientes.delete(n);
+    window.avanzar = segundos => {
+      for (let i = 0; i < Math.round(segundos * 20); i++) {
+        ahora += 50;
+        const callbacks = Array.from(pendientes.values());
+        pendientes.clear();
+        callbacks.forEach(fn => fn(ahora));
+      }
+    };
+    const preferencia = new EventTarget();
+    preferencia.matches = false;
+    window.matchMedia = () => preferencia;
+  <\/script>`);
+  await listo;
+  const vista = marco.contentWindow;
+  const buscar = selector => marco.contentDocument.querySelector(selector);
+  const visible = el => el && el.getBoundingClientRect().width > 0 && vista.getComputedStyle(el).visibility === 'visible';
+  const fuego = buscar('video');
+  await fuego.play();
+  vista.avanzar(14.5);
+  probar(visible(buscar('#grinch')) && !visible(buscar('#expreso')), 'El visitante conserva su turno antes del tren');
+  const llegada = 25.6;
+  vista.avanzar(llegada - 14.5 + 1);
+  const tren = buscar('#expreso');
+  probar(visible(tren) && !visible(buscar('#grinch')), 'El tren entra después de la salida del visitante');
+  const x = () => tren.getBoundingClientRect().left;
+  const inicio = x();
+  vista.avanzar(6);
+  const centro = buscar('#codii').getBoundingClientRect();
+  probar(x() < inicio && Math.abs(centro.left + centro.width / 2 - vista.innerWidth / 2) < vista.innerWidth * .1, 'CODii llega desde la derecha y saluda en el centro');
+  const saludo = () => buscar('#saludo').getAttribute('transform');
+  const antes = saludo();
+  vista.avanzar(.25);
+  probar(antes !== saludo(), 'La mano saluda al pasar');
+  buscar('#control').click();
+  const pausa = [x(), saludo()];
+  vista.avanzar(2);
+  probar(fuego.paused && pausa[0] === x() && pausa[1] === saludo(), 'Pausar congela el tren y el saludo');
+  buscar('#control').click();
+  vista.avanzar(5);
+  probar(x() < pausa[0], 'Reproducir retoma el viaje a la izquierda');
+  vista.avanzar(3);
+  probar(!visible(tren) && !visible(buscar('#grinch')), 'Al salir el último vagón queda solo la chimenea');
+  vista.avanzar(30 - 15.25 + llegada - 4 + 6);
+  probar(visible(tren), 'El tren regresa en el ciclo siguiente');
+  const reducir = vista.matchMedia('(prefers-reduced-motion: reduce)');
+  reducir.matches = true;
+  reducir.dispatchEvent(new Event('change'));
+  probar(!visible(tren) && visible(buscar('#grinch')), 'El movimiento reducido cancela el recorrido');
+</script>
+</html>

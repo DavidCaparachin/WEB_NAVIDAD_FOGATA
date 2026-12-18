@@ -84,6 +84,23 @@
       filter: drop-shadow(-1.5px -1px 2px rgba(255, 168, 80, 0.55)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
     }
 
+    /* Vía temporal, por encima de los créditos y sin capturar los clics del hogar. */
+    #via {
+      position: fixed; z-index: 1; left: 0; right: 0; bottom: max(60px, 7vh);
+      height: 0; pointer-events: none;
+    }
+    #via::before {
+      content: ""; position: absolute; inset: -5px 0 auto; height: 8px;
+      border-top: 2px solid #ffbf67; box-shadow: 0 -2px 0 #71351a, 0 4px 10px #130606;
+      background: repeating-linear-gradient(100deg, #462214 0 20px, transparent 20px 36px);
+    }
+    #expreso {
+      --alto: min(51vh, 84vw);
+      position: absolute; height: var(--alto); width: auto; bottom: calc(var(--alto) * -0.039 + 6px);
+      overflow: visible; will-change: transform;
+      filter: drop-shadow(0 4px 4px #130403aa) drop-shadow(0 -1px 1px #ffc679aa);
+    }
+
     @media (max-width: 480px) {
       .credito { font-size: 0.66rem; left: 12px; bottom: 12px; }
       .control { right: 12px; bottom: 12px; }
@@ -94,11 +111,158 @@
   </style>
 </head>
 <body>
-  <main class="hogar" id="hogar" aria-label="Una chimenea encendida. El Grinch pasa por delante y se detiene a mirarte.">
+  <main class="hogar" id="hogar" aria-label="Una chimenea encendida. El Grinch pasa y se detiene a mirarte. Después cruza el tren navideño de CODii.">
     <video id="fuego" src="media/kaminfeuer.webm" muted loop playsinline preload="auto"
            aria-label="Video: leños ardiendo dentro de una chimenea"></video>
     <div class="resplandor" aria-hidden="true"></div>
   </main>
+
+  <div id="via" aria-hidden="true" hidden>
+    <svg id="expreso" viewBox="0 0 1080 440" focusable="false" stroke-linejoin="round" stroke-linecap="round">
+      <defs>
+        <linearGradient id="oro" x2="0.12" y2="1">
+          <stop stop-color="#fff8bf"/><stop offset=".32" stop-color="#e49a2d"/>
+          <stop offset=".57" stop-color="#ffdc72"/><stop offset="1" stop-color="#9e4a0d"/>
+        </linearGradient>
+        <linearGradient id="lacre" x2="0" y2="1">
+          <stop stop-color="#ff6852"/><stop offset=".2" stop-color="#ea211b"/>
+          <stop offset=".78" stop-color="#a00918"/><stop offset="1" stop-color="#650814"/>
+        </linearGradient>
+        <linearGradient id="abeto" x2="0" y2="1">
+          <stop stop-color="#5eb783"/><stop offset=".3" stop-color="#147256"/><stop offset="1" stop-color="#043227"/>
+        </linearGradient>
+        <linearGradient id="acero" x2="0" y2="1">
+          <stop stop-color="#805953"/><stop offset=".23" stop-color="#3e3136"/><stop offset=".72" stop-color="#17141d"/><stop offset="1" stop-color="#08070b"/>
+        </linearGradient>
+        <radialGradient id="haz">
+          <stop stop-color="#ffffd8"/><stop offset=".24" stop-color="#ffd578" stop-opacity=".8"/><stop offset="1" stop-color="#ffa32e" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lima" cx=".46" cy=".4" r=".68">
+          <stop stop-color="#e5fb24"/><stop offset=".7" stop-color="#acdf00"/><stop offset="1" stop-color="#579008"/>
+        </radialGradient>
+        <linearGradient id="felpa" x2=".08" y2="1">
+          <stop stop-color="#fff"/><stop offset=".65" stop-color="#fff7f5"/><stop offset="1" stop-color="#d8bbbc"/>
+        </linearGradient>
+        <g id="rueda">
+          <circle r="52" fill="url(#acero)" stroke="#19090b" stroke-width="4"/>
+          <circle r="47" fill="url(#oro)"/><circle r="39" fill="#49121b" stroke="#c7181c" stroke-width="6"/>
+          <path d="M0-39V39M-39 0H39M-28-28L28 28M-28 28L28-28" stroke="#e52e25" stroke-width="8"/>
+          <circle r="15" fill="url(#oro)" stroke="#42100b" stroke-width="3"/><circle r="7" fill="#481514"/>
+        </g>
+        <g id="regalo" stroke="#36140d" stroke-width="3">
+          <rect x="-33" y="-60" width="66" height="60" rx="3" fill="currentColor"/>
+          <rect x="-37" y="-68" width="74" height="16" rx="3" fill="currentColor"/>
+          <path d="M-7-68H7V0H-7Z" fill="url(#oro)" stroke="none"/>
+          <path d="M0-67C-45-65-29-105 0-67C34-104 40-64 0-67Z" fill="none" stroke="#ffd05c" stroke-width="7"/>
+        </g>
+        <g id="guirnalda">
+          <path d="M0 0Q45 43 90 0Q135 43 180 0" fill="none" stroke="#482b13" stroke-width="3"/>
+          <g fill="#fff8ae" stroke="#e98617" stroke-width="2">
+            <circle cy="4" r="5"/><circle cx="22" cy="18" r="5"/><circle cx="45" cy="23" r="5"/>
+            <circle cx="68" cy="18" r="5"/><circle cx="90" cy="4" r="5"/><circle cx="112" cy="18" r="5"/>
+            <circle cx="135" cy="23" r="5"/><circle cx="158" cy="18" r="5"/><circle cx="180" cy="4" r="5"/>
+          </g>
+        </g>
+        <g id="vagon">
+          <rect x="-58" y="27" width="70" height="13" rx="6" fill="url(#acero)"/>
+          <use href="#regalo" transform="translate(44 4) rotate(-10)" color="#cf1f22"/>
+          <use href="#regalo" transform="translate(110 5) scale(1.15 1.35)" color="#0a8066"/>
+          <use href="#regalo" transform="translate(183 7) rotate(9) scale(.95)" color="#ce2620"/>
+          <rect y="-8" width="228" height="67" rx="11" fill="currentColor" stroke="#260e0e" stroke-width="5"/>
+          <rect x="-5" y="-12" width="238" height="10" rx="4" fill="url(#oro)"/>
+          <path d="M9 43H219" stroke="#da913c" stroke-width="4"/>
+          <use href="#guirnalda" x="24" y="4"/>
+        </g>
+        <path id="destello" d="M0-15Q1-1 10 0Q1 1 0 15Q-1 1-10 0Q-1-1 0-15" fill="#fffbc4"/>
+      </defs>
+
+      <use href="#vagon" x="549" y="321" color="#075841"/>
+      <use href="#vagon" x="825" y="321" color="#ae1120"/>
+      <g id="vapor" fill="#ffefcf"><circle r="25"/><circle r="23"/><circle r="26"/><circle r="20"/></g>
+      <g stroke="#210c09" stroke-width="4">
+        <path d="M124 266L118 222 102 206V192H170V206L154 222 148 266Z" fill="url(#acero)"/>
+        <rect x="99" y="186" width="74" height="13" rx="5" fill="url(#oro)"/>
+        <path d="M118 223H154M118 233H154" stroke="#d8a548"/>
+        <path d="M181 264V249Q184 223 200 223Q216 223 220 249V264Z" fill="url(#oro)"/>
+        <circle cx="200" cy="220" r="6" fill="url(#oro)"/>
+        <rect x="86" y="256" width="248" height="99" rx="44" fill="url(#abeto)"/>
+        <path d="M120 262V347M179 257V354M248 257V354" stroke="url(#oro)" stroke-width="12"/>
+        <path d="M117 276H264" stroke="#ffdfa5" opacity=".6"/>
+        <path d="M94 345L20 400H111L131 341Z" fill="url(#lacre)"/>
+        <path d="M96 356L55 394M111 356L81 394" stroke="#e5a64a" stroke-width="5"/>
+        <rect x="62" y="337" width="450" height="30" rx="7" fill="url(#lacre)"/>
+        <path d="M69 349H496" stroke="#f5ba49"/>
+        <circle cx="87" cy="299" r="26" fill="url(#oro)"/><circle cx="87" cy="299" r="17" fill="#fff3af"/>
+      </g>
+      <ellipse cx="67" cy="299" rx="124" ry="74" fill="url(#haz)"/>
+      <circle cx="86" cy="299" r="12" fill="#ffffed"/>
+
+      <!-- CODii: los contornos están en las coordenadas de la referencia de 1280 px. -->
+      <g transform="translate(150 10) scale(.365)" stroke="#1c0b08" stroke-width="9">
+        <g id="codii">
+          <path d="M451 545Q362 661 333 742H858Q835 586 754 521Z" fill="#a00b1b"/>
+          <path d="M514 501Q475 510 427 560L388 543L339 637Q398 680 480 631L469 753H743L734 626Q803 678 874 630L826 537L789 551Q736 509 697 501Z" fill="url(#lacre)"/>
+          <path d="M490 676Q598 706 730 676L733 724Q600 750 483 721Z" fill="#21191a"/>
+          <rect x="547" y="680" width="88" height="69" rx="11" fill="none" stroke="#ffcc27" stroke-width="16"/>
+          <path d="M498 497Q514 465 542 480Q580 463 623 485Q700 451 731 488Q759 474 761 520L738 507Q724 525 706 509L679 532L662 525L640 548L622 540L600 558L581 540L566 542L548 520Q517 501 497 517Z" fill="url(#felpa)"/>
+          <path d="M569 461L568 494L602 526L639 496V458Z" fill="url(#lima)"/>
+          <text x="603" y="612" fill="white" stroke="none" text-anchor="middle" font-family="Arial,sans-serif" font-size="61" font-weight="900" font-style="italic">CODii</text>
+          <path d="M377 575Q390 493 348 483Q368 393 327 412Q287 422 318 483Q248 488 268 527Q247 549 266 563Q257 588 278 595Q298 638 353 613Z" fill="url(#lima)"/>
+          <path d="M280 529Q347 510 350 539M271 562Q345 548 352 567M278 592Q351 575 351 598M313 483Q352 479 351 515" fill="none" stroke-width="7"/>
+          <path d="M382 527Q408 524 409 548Q431 550 423 575Q439 592 417 611Q417 638 389 639Q378 666 346 653Q318 653 312 622Q356 629 371 587Q387 565 382 527Z" fill="url(#felpa)"/>
+          <g id="saludo">
+            <path d="M805 567Q811 499 849 489Q876 480 876 457Q887 427 906 454L899 487Q977 422 984 460Q1001 471 981 491Q996 511 950 538Q893 579 855 572Z" fill="url(#lima)"/>
+            <path d="M899 487Q922 500 917 522M981 461Q958 458 924 489M981 491Q966 484 931 510" fill="none" stroke-width="7"/>
+            <path d="M842 502Q831 555 862 558Q891 591 915 566Q950 598 908 613Q894 638 865 626Q835 643 824 615Q796 619 797 592Q774 579 800 551Q795 514 842 502Z" fill="url(#felpa)"/>
+          </g>
+          <g id="cara-codii">
+            <path d="M458 347Q382 229 472 151Q599 89 737 161Q839 198 783 337Z" fill="#48200f"/>
+            <path d="M483 362Q441 313 445 367Q457 419 491 401M735 338Q779 271 800 324Q811 375 744 398" fill="url(#lima)"/>
+            <path d="M478 351Q403 181 582 170Q759 138 741 321Q795 381 693 458Q611 527 501 451Q439 400 478 351Z" fill="url(#lima)"/>
+            <path d="M472 172Q476 235 565 240L543 213Q606 239 663 193L620 173L685 190Q750 230 743 315L778 216L716 146Z" fill="#421a0c"/>
+            <g id="ojos-codii" stroke-width="6">
+              <path d="M489 300Q537 288 562 322Q567 366 522 362Q485 355 489 300M622 311Q647 266 699 277Q723 339 661 350Q628 350 622 311Z" fill="white"/>
+              <ellipse cx="536" cy="332" rx="22" ry="26" fill="#592611"/><ellipse cx="665" cy="313" rx="24" ry="29" fill="#592611"/>
+              <ellipse cx="536" cy="329" rx="14" ry="20"/><ellipse cx="666" cy="310" rx="16" ry="22"/>
+              <path d="M528 318h1M656 298h1" stroke="white" stroke-width="15"/>
+            </g>
+            <path d="M471 274Q480 210 533 271Q562 313 566 287Q574 342 522 283Q486 236 471 274M600 286Q612 308 641 249Q675 188 703 243Q675 210 640 281Q605 335 600 286" fill="#381406" stroke-width="6"/>
+            <path d="M565 358C561 337 620 331 608 357Q595 380 565 358Z" fill="#79ad03" stroke-width="7"/>
+            <path d="M586 372L597 408M493 399Q490 377 517 381M683 361Q713 347 717 369M502 384Q509 413 554 414" fill="none" stroke-width="6"/>
+            <path d="M550 414Q644 407 691 367Q634 536 550 414Z" fill="#460b0e"/>
+            <path d="M559 416Q649 407 686 374Q654 421 584 426Z" fill="#fff" stroke-width="5"/>
+            <path d="M593 454Q614 416 656 425Q628 473 593 454" fill="#ff3939" stroke-width="5"/>
+            <g id="gorro-codii">
+              <path d="M449 132C588-62 845-16 864 174L821 171Q723 123 658 159Z" fill="url(#lacre)"/>
+              <path d="M715 50Q780 84 792 155L760 110L773 166Q737 116 708 100Q760 134 770 186" fill="#9c0614" stroke-width="6"/>
+              <path d="M826 172Q798 189 823 216Q834 249 863 236Q910 263 917 219Q947 188 913 160Q889 119 857 155L853 172Z" fill="url(#felpa)"/>
+              <path d="M424 281Q357 246 388 194L401 214Q389 151 456 123L449 141Q485 102 532 108L517 121Q568 88 611 111L587 117Q641 107 680 132Q732 124 755 164Q794 163 804 212Q839 246 803 294L793 251L784 266L749 224L748 244L700 202L708 218L637 185L646 199L593 172Q561 181 534 164L544 177Q510 192 482 174L488 188Q461 185 442 208L420 234L435 231Z" fill="url(#felpa)"/>
+              <path d="M667 36L641 89Q635 109 657 101M639 54L673 58" fill="none" stroke="white" stroke-width="12"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <rect x="260" y="278" width="238" height="77" rx="7" fill="url(#lacre)" stroke="#30110a" stroke-width="5"/>
+      <rect x="250" y="270" width="258" height="14" rx="6" fill="url(#oro)" stroke="#30110a" stroke-width="4"/>
+      <path d="M278 294H480V338H278Z" fill="none" stroke="#f0ae49" stroke-width="3"/>
+      <use href="#guirnalda" x="289" y="297"/>
+      <g id="ruedas">
+        <use href="#rueda" x="135" y="387"/><use href="#rueda" x="219" y="387"/>
+        <use href="#rueda" x="321" y="369"/><use href="#rueda" x="441" y="369"/>
+        <use href="#rueda" x="597" y="387"/><use href="#rueda" x="729" y="387"/>
+        <use href="#rueda" x="873" y="387"/><use href="#rueda" x="1005" y="387"/>
+      </g>
+      <g id="biela">
+        <path d="M321 369H441" stroke="#351d16" stroke-width="17"/>
+        <path d="M321 369H441" stroke="#ffce77" stroke-width="9"/>
+      </g>
+      <g id="chispas">
+        <use href="#destello" x="184" y="191"/><use href="#destello" x="534" y="142"/>
+        <use href="#destello" x="766" y="227"/><use href="#destello" x="939" y="178"/>
+      </g>
+    </svg>
+  </div>
 
   <div class="duende" id="grinch" aria-hidden="true">
     <svg viewBox="0 0 200 300" focusable="false">
@@ -227,6 +391,7 @@
     <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
   </p>
 
+  <script src="expreso.js"></script>
   <script>
     const hogar = document.getElementById("hogar");
     const video = document.getElementById("fuego");
@@ -308,7 +473,7 @@
       mirada: 2.2,    // contacto visual con quien mira
       regreso: 0.6,   // vuelve a mirar de perfil
       salida: 9,      // retoma la caminata y sale del cuadro
-      intervalo: 12,  // solo chimenea hasta la próxima aparición
+      intervalo: 30,  // 15 segundos de tren y otros 15 de chimenea sola
       demoraInicial: 4
     };
     const T_GIRO = TIEMPOS.entrada;
@@ -366,6 +531,7 @@
     function dibujar() {
       const vuelta = Math.floor(reloj / CICLO);
       const t = reloj - vuelta * CICLO;
+      trenNavideno.dibujar(t - T_FUERA);
       if (t >= T_FUERA) { duende.classList.remove("visible"); return; }
       duende.classList.add("visible");
 
@@ -419,6 +585,7 @@
     function quieto() {
       // Movimiento reducido: queda de pie a un costado, de frente, sin caminar.
       cancelAnimationFrame(cuadro);
+      trenNavideno.dibujar(-1);
       anterior = null;
       const ancho = duende.offsetWidth || 200;
       const x = Math.max(8, Math.min(window.innerWidth * 0.28 - ancho / 2, window.innerWidth - ancho - 8));
