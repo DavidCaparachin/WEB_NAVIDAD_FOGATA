@@ -40,10 +40,15 @@
   await fuego.play();
   vista.avanzar(14.5);
   probar(visible(buscar('#grinch')) && !visible(buscar('#expreso')), 'El visitante conserva su turno antes del tren');
-  const llegada = 25.6;
-  vista.avanzar(llegada - 14.5 + 1);
+  const silbato = buscar('#silbato');
+  probar(silbato?.getAttribute('aria-pressed') === 'false', 'El silbato comienza en silencio');
+  vista.avanzar(1);
+  probar(+vista.getComputedStyle(buscar('#farol')).opacity > 0 && visible(buscar('#grinch')), 'La luz anuncia el tren durante la mirada');
+  const llegada = 19.6;
+  vista.avanzar(llegada - 15.5 + 1);
   const tren = buscar('#expreso');
   probar(visible(tren) && !visible(buscar('#grinch')), 'El tren entra después de la salida del visitante');
+  probar(+vista.getComputedStyle(buscar('#farol')).opacity === 0, 'La señal termina cuando llega la locomotora');
   const x = () => tren.getBoundingClientRect().left;
   const inicio = x();
   vista.avanzar(6);

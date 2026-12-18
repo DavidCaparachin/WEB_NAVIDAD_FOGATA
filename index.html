@@ -84,6 +84,17 @@
       filter: drop-shadow(-1.5px -1px 2px rgba(255, 168, 80, 0.55)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
     }
 
+    #silbato {
+      top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+      bottom: auto; right: auto; padding: 0 10px;
+    }
+    #silbato svg { display: block; width: 22px; height: 22px; }
+    #silbato[aria-pressed="false"] .ondas, #silbato[aria-pressed="true"] .silencio { display: none; }
+    #farol {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(ellipse 60% 27% at 105% 72%, #fff9bf, #ffb73a75 45%, transparent);
+    }
+
     /* Vía temporal, por encima de los créditos y sin capturar los clics del hogar. */
     #via {
       position: fixed; z-index: 1; left: 0; right: 0; bottom: max(60px, 7vh);
@@ -117,6 +128,7 @@
     <div class="resplandor" aria-hidden="true"></div>
   </main>
 
+  <div id="farol" aria-hidden="true"></div>
   <div id="via" aria-hidden="true" hidden>
     <svg id="expreso" viewBox="0 0 1080 440" focusable="false" stroke-linejoin="round" stroke-linecap="round">
       <defs>
@@ -376,6 +388,14 @@
 
   <button class="control" id="control" type="button" aria-pressed="false" hidden>Pausar</button>
 
+  <button class="control" id="silbato" type="button" aria-pressed="false" aria-label="Sonido del tren" title="Activar sonido del tren" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M3 9H7L12 5V19L7 15H3Z"/>
+      <path class="silencio" d="M16 10L21 15M16 15L21 10"/>
+      <path class="ondas" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+    </svg>
+  </button>
+
   <button class="control" id="pantalla" type="button" aria-label="Pantalla completa" title="Pantalla completa">
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
       <path class="ampliar" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
@@ -472,13 +492,14 @@
       giro: 0.8,      // gira la cabeza de perfil a frente
       mirada: 2.2,    // contacto visual con quien mira
       regreso: 0.6,   // vuelve a mirar de perfil
-      salida: 9,      // retoma la caminata y sale del cuadro
-      intervalo: 30,  // 15 segundos de tren y otros 15 de chimenea sola
+      salida: 3,      // salida rápida después de la señal del tren
+      intervalo: trenNavideno.duracion + 15, // viaje y luego solo chimenea
       demoraInicial: 4
     };
     const T_GIRO = TIEMPOS.entrada;
     const T_MIRADA = T_GIRO + TIEMPOS.giro;
     const T_REGRESO = T_MIRADA + TIEMPOS.mirada;
+    const T_AVISO = T_REGRESO - 1; // el farol se enciende durante la mirada
     const T_SALIDA = T_REGRESO + TIEMPOS.regreso;
     const T_FUERA = T_SALIDA + TIEMPOS.salida;
     const CICLO = T_FUERA + TIEMPOS.intervalo;
@@ -531,7 +552,7 @@
     function dibujar() {
       const vuelta = Math.floor(reloj / CICLO);
       const t = reloj - vuelta * CICLO;
-      trenNavideno.dibujar(t - T_FUERA);
+      trenNavideno.dibujar(t - T_FUERA, (t - T_AVISO) / (T_FUERA - T_AVISO));
       if (t >= T_FUERA) { duende.classList.remove("visible"); return; }
       duende.classList.add("visible");
 
@@ -596,6 +617,7 @@
     }
 
     function iniciarDuende() {
+      trenNavideno.configurarSonido(reducir.matches);
       if (reducir.matches) quieto();
       else { cancelAnimationFrame(cuadro); anterior = null; cuadro = requestAnimationFrame(animar); }
     }
